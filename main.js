@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, net } = require('electron');
 const path = require('path'), fs = require('fs');
 const store = () => path.join(app.getPath('userData'), 'store.json');
-const okHost = h => ['api.mangadex.org', 'api.anthropic.com'].includes(h) || /(^|\.)(mangadex\.(org|network)|archive\.org)$/.test(h);
+const okHost = h => ['api.mangadex.org', 'api.anthropic.com', 'api.mymemory.translated.net'].includes(h) || /(^|\.)(mangadex\.(org|network)|archive\.org)$/.test(h);
 const check = u => { const x = new URL(u); if (x.protocol !== 'https:' || !okHost(x.hostname)) throw new Error('host not allowed'); };
 ipcMain.handle('get', () => { try { return JSON.parse(fs.readFileSync(store(), 'utf8')); } catch { return {}; } });
 ipcMain.handle('set', (e, d) => fs.writeFileSync(store(), JSON.stringify(d)));
