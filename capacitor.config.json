@@ -1,0 +1,10 @@
+{
+  "appId": "local.comicreader",
+  "appName": "ComicReader",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

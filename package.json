@@ -1,0 +1,26 @@
+{
+  "name": "comic-reader",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "@capacitor/cli": "^6.1.0"
+  },
+  "build": {
+    "appId": "local.comicreader",
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**"
+    ]
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/android": "^6.1.0"
+  }
+}
