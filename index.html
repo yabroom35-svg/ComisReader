@@ -2,44 +2,62 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Читалка комиксов</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#151514;--c:#222120;--b:#363431;--ac:#d4402b;--mu:#a09d94}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#efede7;font:16px system-ui,sans-serif}
-nav{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--b);position:sticky;top:0;background:var(--bg);z-index:9}
-button,select,input{font:inherit;background:var(--c);color:inherit;border:1px solid var(--b);border-radius:8px;padding:8px 12px}
-button.p{background:var(--ac);border-color:var(--ac)}main{max-width:1000px;margin:auto;padding:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.it{background:var(--c);border:1px solid var(--b);border-radius:10px;overflow:hidden;cursor:pointer}
-.it img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}.it div{padding:6px;font-size:14px}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.mu{color:var(--mu);font-size:14px}
-#wrap{position:relative;container-type:inline-size;max-width:800px;margin:auto}#wrap img{width:100%;display:block}
-.tr{position:absolute;background:#fffef6;color:#111;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;overflow:hidden;font-family:"Comic Sans MS",system-ui,sans-serif}
+:root{--k:#111;--y:#ffd93b;--r:#e63b2e;--b:#2f6fe4;--p:#fff8e1}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--p);background-image:radial-gradient(#0002 1.3px,transparent 1.7px);background-size:10px 10px;color:var(--k);font:16px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+header{background:var(--r);border-bottom:4px solid var(--k);padding:8px 12px 10px}
+.logo{font:32px Bangers,Impact,sans-serif;letter-spacing:2px;color:var(--y);-webkit-text-stroke:2px var(--k);text-shadow:3px 3px 0 var(--k);transform:rotate(-2deg);display:inline-block}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 6px}
+button,select,input,.btn{font:inherit;font-weight:700;color:var(--k);background:#fff;border:3px solid var(--k);border-radius:10px;padding:7px 12px;box-shadow:3px 3px 0 var(--k)}
+button,.btn{cursor:pointer}button:active,.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--k)}
+nav button{white-space:nowrap}nav button.on{background:var(--y)}
+button.p,.btn.p{background:var(--b);color:#fff}
+main{max-width:1000px;margin:auto;padding:10px}
 section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+.it{background:#fff;border:3px solid var(--k);box-shadow:5px 5px 0 var(--k);cursor:pointer;display:flex;flex-direction:column}
+.it img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;border-bottom:3px solid var(--k);background:#ddd}
+.it div{padding:6px;font-size:14px;font-weight:700;flex:1}.it button{margin:6px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.row input{flex:1;min-width:120px}
+.st{display:inline-block;background:var(--y);border:3px solid var(--k);padding:3px 10px;font-weight:700;transform:rotate(-1deg);margin:4px 0}.st:empty{display:none}
+.box{background:#fff;border:3px solid var(--k);box-shadow:5px 5px 0 var(--k);padding:10px;margin:10px 0}
+.site{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:2px dashed var(--k)}.site a{color:var(--b);font-weight:700;word-break:break-all}
+#wrap{position:relative;container-type:inline-size;max-width:800px;margin:auto;border:3px solid var(--k);box-shadow:6px 6px 0 var(--k);background:#fff}#wrap img{width:100%;display:block}
+.tr{position:absolute;background:#fffef6;color:#111;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;overflow:hidden;border:2px solid var(--k);border-radius:14px;font-family:"Comic Sans MS",system-ui,sans-serif}
+h3{font:24px Bangers,Impact,sans-serif;letter-spacing:1px;margin:4px 0}
 </style></head><body>
-<nav><button data-t="s">Поиск</button><button data-t="c">Коллекция</button><button data-t="r">Чтение</button><button data-t="g">Настройки</button></nav>
+<header><span class="logo">КОМИКС-РИДЕР!</span></header>
+<nav><button data-t="s">Поиск</button><button data-t="c">Коллекция</button><button data-t="r">Чтение</button><button data-t="w">Сайты</button><button data-t="g">Настройки</button></nav>
 <main>
-<section id="s"><div class="row"><select id="src"></select><input id="q" placeholder="Название комикса" style="flex:1"><button class="p" id="go">Найти</button></div><div id="res" class="grid"></div></section>
-<section id="c"><div id="col" class="grid"></div></section>
-<section id="r"><div class="row"><b id="ttl" class="mu">Выберите комикс</b><select id="chs"></select><button id="pv">←</button><span id="pn"></span><button id="nx">→</button><button class="p" id="tb">Перевести</button></div><div id="st" class="mu"></div><div id="wrap"><img id="im"></div></section>
-<section id="g"><p class="mu">Перевод выполняется через Claude API. Ключ хранится только на этом устройстве.</p>
-<div class="row"><input id="key" type="password" placeholder="Ключ Anthropic API (sk-ant-…)" style="flex:1"></div>
-<label class="row"><input type="checkbox" id="auto"> Переводить страницы автоматически</label><button class="p" id="sv">Сохранить</button></section>
+<section id="s"><div class="row"><select id="src"></select><input id="q" placeholder="Название комикса"><button class="p" id="go">Найти!</button></div><div id="res" class="grid"></div></section>
+<section id="c"><div class="row"><label class="btn p">+ Импорт файлов<input id="imp" type="file" accept=".cbz,.zip,image/*" multiple hidden></label><span class="st" id="cst"></span></div><p>Файлы CBZ, ZIP или картинки. Каждый ZIP становится отдельным комиксом.</p><div id="col" class="grid"></div></section>
+<section id="r"><div class="row"><b id="ttl">Выберите комикс</b><select id="chs"></select></div><div class="row"><button id="pv">←</button><b id="pn"></b><button id="nx">→</button><button class="p" id="tb">Перевести</button><button id="ta">Перевести всё</button></div><span class="st" id="st"></span> <span class="st" id="tp"></span><div id="wrap"><img id="im"></div></section>
+<section id="w"><div class="box"><h3>Добавить сайт</h3><p>Сохраните сайт, он откроется поверх приложения. Чтобы перевести страницу, сделайте скриншот и нажмите кнопку ниже. Скачанные файлы комиксов добавляйте через «Импорт файлов» в коллекции.</p><div class="row"><label class="btn p">Перевести скриншот<input id="shot" type="file" accept="image/*" multiple hidden></label></div><div class="row"><input id="su" placeholder="Адрес сайта, например example.com"><button class="p" id="sa">Добавить</button></div><span class="st" id="sst"></span></div><div class="box"><h3>Мои сайты</h3><div id="sl"></div></div></section>
+<section id="g"><div class="box"><h3>Перевод</h3><p>Перевод выполняется через Claude API. Ключ хранится только на этом устройстве.</p><div class="row"><input id="key" type="password" placeholder="Ключ Anthropic API (sk-ant-…)"></div><label class="row"><input type="checkbox" id="auto" style="flex:none;min-width:0"> Переводить комикс автоматически (вся глава при открытии)</label><button class="p" id="sv">Сохранить</button></div></section>
 </main>
 <script>
 const $=i=>document.getElementById(i);
-const api=window.api||{ // запасной вариант для телефона (Capacitor) и браузера
-  get:async()=>JSON.parse(localStorage.getItem('cr')||'{}'),set:async d=>localStorage.setItem('cr',JSON.stringify(d)),
-  http:async(u,o)=>{const r=await fetch(u,o);return{status:r.status,text:await r.text()}},
-  img:async u=>{const b=await (await fetch(u)).blob();return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}};
-let S={manga:{},key:'',auto:false,src:'mangadex'},M=null,CH=[],ci=0,PG=[],pi=0,cache={};
+const api=window.api||{
+ get:async()=>JSON.parse(localStorage.getItem('cr')||'{}'),set:async d=>localStorage.setItem('cr',JSON.stringify(d)),
+ http:async(u,o)=>{const r=await fetch(u,o);return{status:r.status,text:await r.text()}},
+ img:async u=>{const b=await (await fetch(u)).blob();return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}};
+let S={manga:{},sites:[],key:'',auto:false,src:'mangadex'},M=null,CH=[],ci=0,PG=[],pi=0,cache={};
 const save=()=>api.set(S);
 const J=async(u,o)=>{const r=await api.http(u,o);if(r.status>=400)throw new Error(r.status+' '+r.text.slice(0,120));return JSON.parse(r.text)};
-function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='c')drawCol()}
+const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true}),IMG=/\.(jpe?g|png|webp|gif)$/i;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('cr',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idbPut=async(k,v)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})};
+const idbGet=async k=>{const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
+const idbDel=async k=>{const d=await idb();return new Promise(res=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=res;t.onerror=res})};
+const thumb=b=>new Promise(r=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=200;c.height=Math.round(200*i.height/i.width);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.7))};i.onerror=()=>r('');i.src=u});
+function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='c')drawCol();if(t==='w')drawSites()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-const title=a=>a.attributes.title.en||Object.values(a.attributes.title)[0]||'?';
-const cover=a=>{const c=a.relationships.find(r=>r.type==='cover_art');return c&&c.attributes?`https://uploads.mangadex.org/covers/${a.id}/${c.attributes.fileName}.256.jpg`:''};
-function card(m,fn){const d=document.createElement('div');d.className='it';d.innerHTML='<img><div></div>';d.firstChild.src=m.cover;d.lastChild.textContent=m.title+(m.prog?` · гл. ${m.prog.label}`:'');d.onclick=fn;return d}
+function card(m,fn){const d=document.createElement('div');d.className='it';d.innerHTML='<img><div></div>';d.firstChild.src=m.cover||'';d.lastChild.textContent=m.title+(m.prog?` · гл. ${m.prog.label}`:'');d.onclick=fn;return d}
 const T=a=>a.attributes.title.en||Object.values(a.attributes.title)[0]||'?';
 const SRC={
  mangadex:{name:'MangaDex',
@@ -52,7 +70,12 @@ const SRC={
   async search(q){const d=await J(`https://archive.org/advancedsearch.php?q=${encodeURIComponent('title:('+q+') AND mediatype:texts AND subject:comics')}&fl[]=identifier&fl[]=title&rows=24&output=json`);
    return d.response.docs.map(x=>({id:x.identifier,title:x.title,cover:`https://archive.org/services/img/${x.identifier}`}))},
   async chapters(m){return[{id:m.id,n:'1',label:'Весь выпуск'}]},
-  async pages(c){const d=await J(`https://archive.org/metadata/${c.id}`);const n=+(d.metadata.imagecount||0);return Array.from({length:n},(_,i)=>`https://archive.org/download/${c.id}/page/n${i}_w1000.jpg`)}}};
+  async pages(c){const d=await J(`https://archive.org/metadata/${c.id}`);const n=+(d.metadata.imagecount||0);return Array.from({length:n},(_,i)=>`https://archive.org/download/${c.id}/page/n${i}_w1000.jpg`)}},
+ local:{name:'Мои файлы',
+  async chapters(m){return[{id:m.id,n:'1',label:'Весь файл'}]},
+  async pages(c){const r=await idbGet(c.id);if(!r)throw new Error('Файл не найден в хранилище');
+   if(r.kind==='imgs')return r.blobs.map(b=>URL.createObjectURL(b));
+   const z=await JSZip.loadAsync(r.blob),o=[];for(const n of Object.keys(z.files).filter(x=>IMG.test(x)&&!z.files[x].dir).sort(nat))o.push(URL.createObjectURL(await z.files[n].async('blob')));return o}}};
 $('src').onchange=()=>{S.src=$('src').value;save()};
 $('go').onclick=async()=>{const q=$('q').value.trim();if(!q)return;const k=$('src').value;$('res').textContent='Поиск…';
  try{const L=await SRC[k].search(q);$('res').innerHTML='';
@@ -60,38 +83,65 @@ $('go').onclick=async()=>{const q=$('q').value.trim();if(!q)return;const k=$('sr
    add.onclick=e=>{e.stopPropagation();S.manga[m.id]=S.manga[m.id]||m;save();add.textContent='В коллекции'};c.append(add);$('res').append(c)});
   if(!L.length)$('res').textContent='Ничего не найдено'}catch(e){$('res').textContent='Ошибка: '+e.message}};
 function drawCol(){$('col').innerHTML='';const v=Object.values(S.manga);if(!v.length)$('col').textContent='Коллекция пуста';
- v.forEach(m=>{const c=card(m,()=>openManga(m));const x=document.createElement('button');x.textContent='Убрать';x.onclick=e=>{e.stopPropagation();delete S.manga[m.id];save();drawCol()};c.append(x);$('col').append(c)})}
+ v.forEach(m=>{const c=card(m,()=>openManga(m));const x=document.createElement('button');x.textContent='Убрать';x.onclick=async e=>{e.stopPropagation();delete S.manga[m.id];if(m.src==='local')await idbDel(m.id);save();drawCol()};c.append(x);$('col').append(c)})}
+$('imp').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;$('cst').textContent='Импорт…';
+ try{const zs=fs.filter(f=>/\.(cbz|zip)$/i.test(f.name)),im=fs.filter(f=>f.type.startsWith('image/')).sort((a,b)=>nat(a.name,b.name)),uid=()=>'local:'+Date.now()+Math.random().toString(36).slice(2,6);let n=0;
+  for(const f of zs){const z=await JSZip.loadAsync(f),first=Object.keys(z.files).filter(x=>IMG.test(x)&&!z.files[x].dir).sort(nat)[0];if(!first)continue;
+   const id=uid();await idbPut(id,{kind:'zip',blob:f});S.manga[id]={id,title:f.name.replace(/\.(cbz|zip)$/i,''),cover:await thumb(await z.files[first].async('blob')),src:'local'};n++}
+  if(im.length){const id=uid();await idbPut(id,{kind:'imgs',blobs:im});S.manga[id]={id,title:im[0].name.replace(/\.[^.]+$/,''),cover:await thumb(im[0]),src:'local'};n++}
+  save();$('cst').textContent=n?'Добавлено: '+n:'Подходящих файлов нет';drawCol()}catch(er){$('cst').textContent='Ошибка импорта: '+er.message}};
+function drawSites(){const l=$('sl');l.innerHTML='';if(!S.sites.length)l.textContent='Список пуст';
+ S.sites.forEach((s,k)=>{const d=document.createElement('div');d.className='site';const a=document.createElement('a');a.href=s.u;a.target='_blank';a.rel='noopener noreferrer';a.textContent=s.n;a.onclick=e=>{const B=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser;if(B){e.preventDefault();B.open({url:s.u})}};
+  const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{S.sites.splice(k,1);save();drawSites()};d.append(a,x);l.append(d)})}
+$('sa').onclick=()=>{let v=$('su').value.trim();if(!v)return;if(!/^https?:\/\//i.test(v))v='https://'+v;let u;try{u=new URL(v)}catch{$('sst').textContent='Некорректный адрес';return}
+ if(!/^https?:$/.test(u.protocol))return;S.sites.push({n:u.hostname.replace(/^www\./,''),u:u.href});$('su').value='';$('sst').textContent='';save();drawSites()};
+$('shot').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>nat(a.name,b.name));e.target.value='';if(!fs.length)return;
+ M=null;CH=[{id:'tmp',n:'1',label:'Скриншот'}];ci=0;PG=fs.map(f=>URL.createObjectURL(f));cache={};$('chs').innerHTML='<option>Скриншот</option>';$('ttl').textContent='Скриншот';tab('r');await show(0);if(!(S.auto&&S.key))translate()};
 const srcOf=()=>SRC[(M&&M.src)||'mangadex'];
 async function openManga(m){M=S.manga[m.id]||m;tab('r');$('ttl').textContent=M.title+' · '+srcOf().name;$('st').textContent='Загрузка глав…';CH=[];PG=[];
  try{CH=await srcOf().chapters(M)}catch(e){$('st').textContent='Ошибка: '+e.message;return}
  $('chs').innerHTML=CH.map((c,i)=>`<option value="${i}">${c.label.replace(/</g,'&lt;')}</option>`).join('');
  if(!CH.length){$('st').textContent='Нет глав, доступных для чтения';return}
- const p=M.prog;const k=p?CH.findIndex(c=>c.id===p.ch):-1;loadCh(k>=0?k:0,k>=0?p.page:0)}
+ const p=M.prog,k=p?CH.findIndex(c=>c.id===p.ch):-1;loadCh(k>=0?k:0,k>=0?p.page:0)}
 $('chs').onchange=()=>loadCh(+$('chs').value,0);
-async function loadCh(i,p){ci=i;$('chs').value=i;$('st').textContent='Загрузка страниц…';
- try{PG=await srcOf().pages(CH[i],M);if(!PG.length){$('st').textContent='В этом выпуске нет страниц';return}cache={};show(Math.min(p,PG.length-1))}
+async function loadCh(i,p){job++;$('tp').textContent='';ci=i;$('chs').value=i;$('st').textContent='Загрузка страниц…';
+ try{PG=await srcOf().pages(CH[i],M);if(!PG.length){$('st').textContent='Нет страниц';return}cache={};await show(Math.min(p,PG.length-1));if(S.auto&&S.key)translateAll()}
  catch(e){$('st').textContent='Ошибка: '+e.message}}
 async function show(i){pi=i;$('pn').textContent=`${i+1}/${PG.length}`;$('st').textContent='';document.querySelectorAll('.tr').forEach(n=>n.remove());
- const u=PG[i];if(!cache[u])cache[u]=await api.img(u);$('im').src=cache[u];
+ const u=PG[i];if(!cache[u])cache[u]=u.startsWith('blob:')?u:await api.img(u);$('im').src=cache[u];
  if(M){M=S.manga[M.id]=Object.assign(S.manga[M.id]||M,{prog:{ch:CH[ci].id,label:CH[ci].n,page:i}});save()}
+ const c=await cget(keyFor(i));if(pi===i&&c&&c.length)render(c);
  if(S.auto&&S.key)translate()}
 const go=d=>{const n=pi+d;if(n>=PG.length){if(ci<CH.length-1)loadCh(ci+1,0)}else if(n<0){if(ci>0)loadCh(ci-1,0)}else show(n)};
 $('nx').onclick=()=>go(1);$('pv').onclick=()=>go(-1);
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
 $('tb').onclick=translate;
-async function translate(){if(!S.key){$('st').textContent='Добавьте ключ API во вкладке «Настройки»';return}
- const u=PG[pi],im=$('im');if(!PG.length)return;$('st').textContent='Распознаю текст…';
- try{const o=await Tesseract.recognize(cache[u],'eng');
- const ps=o.data.paragraphs.filter(p=>p.confidence>55&&p.text.trim().length>2);
- if(!ps.length){$('st').textContent='Текст не найден';return}
- $('st').textContent='Перевожу…';
- const r=await J('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01'},
- body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:2000,messages:[{role:'user',content:'Переведи реплики из комикса с английского на русский, коротко и естественно. Верни только JSON-массив строк в том же порядке и той же длины.\n'+JSON.stringify(ps.map(p=>p.text.replace(/\s+/g,' ').trim()))}]})});
- const t=r.content[0].text,a=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
- if(PG[pi]!==u)return;const W=im.naturalWidth;
- ps.forEach((p,k)=>{if(!a[k])return;const b=p.bbox,w=b.x1-b.x0,h=b.y1-b.y0,d=document.createElement('div');d.className='tr';d.textContent=a[k];
- d.style.cssText=`left:${b.x0/W*100}%;top:${b.y0/im.naturalHeight*100}%;width:${w/W*100}%;height:${h/im.naturalHeight*100}%;font-size:${Math.max(9,Math.sqrt(w*h/(a[k].length*1.5)))/W*100}cqw`;$('wrap').append(d)});
- $('st').textContent=''}catch(e){$('st').textContent='Ошибка перевода: '+e.message}}
+const memTr={},inflight={};let tw=null,job=0;
+const cget=async k=>k.startsWith('tr:')?idbGet(k):memTr[k];
+const cput=async(k,v)=>{if(k.startsWith('tr:'))await idbPut(k,v);else memTr[k]=v};
+const keyFor=i=>M&&M.id&&CH[ci]?`tr:${M.id}:${CH[ci].id}:${i}`:'mem:'+PG[i];
+async function pageSrc(u){if(cache[u])return cache[u];return u.startsWith('blob:')?u:await api.img(u)}
+function compute(key,u){if(inflight[key])return inflight[key];
+ return inflight[key]=(async()=>{try{const c=await cget(key);if(c)return c;
+  const src=await pageSrc(u);tw=tw||await Tesseract.createWorker('eng');const o=await tw.recognize(src);
+  const ps=o.data.paragraphs.filter(p=>p.confidence>55&&p.text.trim().length>2);if(!ps.length){await cput(key,[]);return[]}
+  const r=await J('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01'},
+   body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:2000,messages:[{role:'user',content:'Переведи реплики из комикса с английского на русский, коротко и естественно. Верни только JSON-массив строк в том же порядке и той же длины.\n'+JSON.stringify(ps.map(p=>p.text.replace(/\s+/g,' ').trim()))}]})});
+  const t=r.content[0].text,a=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
+  const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=src});const W=im.naturalWidth,H=im.naturalHeight,list=[];
+  ps.forEach((p,k)=>{if(!a[k])return;const b=p.bbox,w=b.x1-b.x0,h=b.y1-b.y0;list.push({l:b.x0/W*100,t:b.y0/H*100,w:w/W*100,h:h/H*100,f:Math.max(9,Math.sqrt(w*h/(a[k].length*1.5)))/W*100,x:a[k]})});
+  await cput(key,list);return list}finally{delete inflight[key]}})()}
+function render(list){document.querySelectorAll('.tr').forEach(n=>n.remove());list.forEach(q=>{const d=document.createElement('div');d.className='tr';d.textContent=q.x;d.style.cssText=`left:${q.l}%;top:${q.t}%;width:${q.w}%;height:${q.h}%;font-size:${q.f}cqw`;$('wrap').append(d)})}
+async function translate(){if(!S.key){$('st').textContent='Добавьте ключ API в настройках';return}if(!PG.length)return;
+ const i=pi;$('st').textContent='Перевожу…';
+ try{const l=await compute(keyFor(i),PG[i]);if(pi===i){render(l);$('st').textContent=l.length?'':'Текст не найден'}}catch(e){$('st').textContent='Ошибка перевода: '+e.message}}
+async function translateAll(){if(!S.key){$('st').textContent='Добавьте ключ API в настройках';return}if(!PG.length)return;
+ const my=++job,n=PG.length,start=pi;let done=0,bad=0;
+ for(let s=0;s<n&&job===my;s++){const i=(start+s)%n,key=keyFor(i),u=PG[i];
+  try{const l=await compute(key,u);bad=0;if(pi===i&&job===my)render(l)}catch(e){if(++bad>=3){$('tp').textContent='Остановлено: '+e.message;return}}
+  done++;if(job===my)$('tp').textContent=`Перевод: ${done}/${n}`}
+ if(job===my)$('tp').textContent='Вся глава переведена'}
+$('ta').onclick=translateAll;
 $('sv').onclick=()=>{S.key=$('key').value.trim();S.auto=$('auto').checked;save();$('st').textContent='Сохранено'};
-(async()=>{Object.assign(S,await api.get());$('src').innerHTML=Object.entries(SRC).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');$('src').value=SRC[S.src]?S.src:'mangadex';$('key').value=S.key||'';$('auto').checked=!!S.auto;tab('s')})();
+(async()=>{Object.assign(S,await api.get());S.sites=S.sites||[];$('src').innerHTML=Object.entries(SRC).filter(([k])=>k!=='local').map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');$('src').value=SRC[S.src]&&S.src!=='local'?S.src:'mangadex';$('key').value=S.key||'';$('auto').checked=!!S.auto;tab('s')})();
 </script></body></html>
