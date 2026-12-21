@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Читалка комиксов</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#151514;--c:#222120;--b:#363431;--ac:#d4402b;--mu:#a09d94}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#efede7;font:16px system-ui,sans-serif}
+nav{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--b);position:sticky;top:0;background:var(--bg);z-index:9}
+button,select,input{font:inherit;background:var(--c);color:inherit;border:1px solid var(--b);border-radius:8px;padding:8px 12px}
+button.p{background:var(--ac);border-color:var(--ac)}main{max-width:1000px;margin:auto;padding:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.it{background:var(--c);border:1px solid var(--b);border-radius:10px;overflow:hidden;cursor:pointer}
+.it img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}.it div{padding:6px;font-size:14px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.mu{color:var(--mu);font-size:14px}
+#wrap{position:relative;container-type:inline-size;max-width:800px;margin:auto}#wrap img{width:100%;display:block}
+.tr{position:absolute;background:#fffef6;color:#111;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;overflow:hidden;font-family:"Comic Sans MS",system-ui,sans-serif}
+section{display:none}section.on{display:block}
+</style></head><body>
+<nav><button data-t="s">Поиск</button><button data-t="c">Коллекция</button><button data-t="r">Чтение</button><button data-t="g">Настройки</button></nav>
+<main>
+<section id="s"><div class="row"><select id="src"></select><input id="q" placeholder="Название комикса" style="flex:1"><button class="p" id="go">Найти</button></div><div id="res" class="grid"></div></section>
+<section id="c"><div id="col" class="grid"></div></section>
+<section id="r"><div class="row"><b id="ttl" class="mu">Выберите комикс</b><select id="chs"></select><button id="pv">←</button><span id="pn"></span><button id="nx">→</button><button class="p" id="tb">Перевести</button></div><div id="st" class="mu"></div><div id="wrap"><img id="im"></div></section>
+<section id="g"><p class="mu">Перевод выполняется через Claude API. Ключ хранится только на этом устройстве.</p>
+<div class="row"><input id="key" type="password" placeholder="Ключ Anthropic API (sk-ant-…)" style="flex:1"></div>
+<label class="row"><input type="checkbox" id="auto"> Переводить страницы автоматически</label><button class="p" id="sv">Сохранить</button></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const api=window.api||{ // запасной вариант для телефона (Capacitor) и браузера
+  get:async()=>JSON.parse(localStorage.getItem('cr')||'{}'),set:async d=>localStorage.setItem('cr',JSON.stringify(d)),
+  http:async(u,o)=>{const r=await fetch(u,o);return{status:r.status,text:await r.text()}},
+  img:async u=>{const b=await (await fetch(u)).blob();return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}};
+let S={manga:{},key:'',auto:false,src:'mangadex'},M=null,CH=[],ci=0,PG=[],pi=0,cache={};
+const save=()=>api.set(S);
+const J=async(u,o)=>{const r=await api.http(u,o);if(r.status>=400)throw new Error(r.status+' '+r.text.slice(0,120));return JSON.parse(r.text)};
+function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='c')drawCol()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+const title=a=>a.attributes.title.en||Object.values(a.attributes.title)[0]||'?';
+const cover=a=>{const c=a.relationships.find(r=>r.type==='cover_art');return c&&c.attributes?`https://uploads.mangadex.org/covers/${a.id}/${c.attributes.fileName}.256.jpg`:''};
+function card(m,fn){const d=document.createElement('div');d.className='it';d.innerHTML='<img><div></div>';d.firstChild.src=m.cover;d.lastChild.textContent=m.title+(m.prog?` · гл. ${m.prog.label}`:'');d.onclick=fn;return d}
+const T=a=>a.attributes.title.en||Object.values(a.attributes.title)[0]||'?';
+const SRC={
+ mangadex:{name:'MangaDex',
+  async search(q){const d=await J(`https://api.mangadex.org/manga?limit=24&title=${encodeURIComponent(q)}&includes[]=cover_art&availableTranslatedLanguage[]=en&contentRating[]=safe&contentRating[]=suggestive`);
+   return d.data.map(a=>{const c=a.relationships.find(r=>r.type==='cover_art');return{id:a.id,title:T(a),cover:c&&c.attributes?`https://uploads.mangadex.org/covers/${a.id}/${c.attributes.fileName}.256.jpg`:''}})},
+  async chapters(m){const L=[];let off=0,tot=1;while(off<tot){const d=await J(`https://api.mangadex.org/manga/${m.id}/feed?translatedLanguage[]=en&order[chapter]=asc&limit=500&offset=${off}&contentRating[]=safe&contentRating[]=suggestive`);tot=d.total;off+=500;
+   d.data.forEach(c=>{if(c.attributes.externalUrl||!c.attributes.pages)return;const n=c.attributes.chapter||'0';if(L.length&&L[L.length-1].n===n)return;L.push({id:c.id,n,label:n+(c.attributes.title?' — '+c.attributes.title:'')})})}return L},
+  async pages(c){const d=await J(`https://api.mangadex.org/at-home/server/${c.id}`);return d.chapter.data.map(f=>`${d.baseUrl}/data/${d.chapter.hash}/${f}`)}},
+ archive:{name:'Internet Archive (общественное достояние)',
+  async search(q){const d=await J(`https://archive.org/advancedsearch.php?q=${encodeURIComponent('title:('+q+') AND mediatype:texts AND subject:comics')}&fl[]=identifier&fl[]=title&rows=24&output=json`);
+   return d.response.docs.map(x=>({id:x.identifier,title:x.title,cover:`https://archive.org/services/img/${x.identifier}`}))},
+  async chapters(m){return[{id:m.id,n:'1',label:'Весь выпуск'}]},
+  async pages(c){const d=await J(`https://archive.org/metadata/${c.id}`);const n=+(d.metadata.imagecount||0);return Array.from({length:n},(_,i)=>`https://archive.org/download/${c.id}/page/n${i}_w1000.jpg`)}}};
+$('src').onchange=()=>{S.src=$('src').value;save()};
+$('go').onclick=async()=>{const q=$('q').value.trim();if(!q)return;const k=$('src').value;$('res').textContent='Поиск…';
+ try{const L=await SRC[k].search(q);$('res').innerHTML='';
+  L.forEach(x=>{const m={...x,src:k};const c=card(m,()=>openManga(m));const add=document.createElement('button');add.textContent=S.manga[m.id]?'В коллекции':'+ В коллекцию';
+   add.onclick=e=>{e.stopPropagation();S.manga[m.id]=S.manga[m.id]||m;save();add.textContent='В коллекции'};c.append(add);$('res').append(c)});
+  if(!L.length)$('res').textContent='Ничего не найдено'}catch(e){$('res').textContent='Ошибка: '+e.message}};
+function drawCol(){$('col').innerHTML='';const v=Object.values(S.manga);if(!v.length)$('col').textContent='Коллекция пуста';
+ v.forEach(m=>{const c=card(m,()=>openManga(m));const x=document.createElement('button');x.textContent='Убрать';x.onclick=e=>{e.stopPropagation();delete S.manga[m.id];save();drawCol()};c.append(x);$('col').append(c)})}
+const srcOf=()=>SRC[(M&&M.src)||'mangadex'];
+async function openManga(m){M=S.manga[m.id]||m;tab('r');$('ttl').textContent=M.title+' · '+srcOf().name;$('st').textContent='Загрузка глав…';CH=[];PG=[];
+ try{CH=await srcOf().chapters(M)}catch(e){$('st').textContent='Ошибка: '+e.message;return}
+ $('chs').innerHTML=CH.map((c,i)=>`<option value="${i}">${c.label.replace(/</g,'&lt;')}</option>`).join('');
+ if(!CH.length){$('st').textContent='Нет глав, доступных для чтения';return}
+ const p=M.prog;const k=p?CH.findIndex(c=>c.id===p.ch):-1;loadCh(k>=0?k:0,k>=0?p.page:0)}
+$('chs').onchange=()=>loadCh(+$('chs').value,0);
+async function loadCh(i,p){ci=i;$('chs').value=i;$('st').textContent='Загрузка страниц…';
+ try{PG=await srcOf().pages(CH[i],M);if(!PG.length){$('st').textContent='В этом выпуске нет страниц';return}cache={};show(Math.min(p,PG.length-1))}
+ catch(e){$('st').textContent='Ошибка: '+e.message}}
+async function show(i){pi=i;$('pn').textContent=`${i+1}/${PG.length}`;$('st').textContent='';document.querySelectorAll('.tr').forEach(n=>n.remove());
+ const u=PG[i];if(!cache[u])cache[u]=await api.img(u);$('im').src=cache[u];
+ if(M){M=S.manga[M.id]=Object.assign(S.manga[M.id]||M,{prog:{ch:CH[ci].id,label:CH[ci].n,page:i}});save()}
+ if(S.auto&&S.key)translate()}
+const go=d=>{const n=pi+d;if(n>=PG.length){if(ci<CH.length-1)loadCh(ci+1,0)}else if(n<0){if(ci>0)loadCh(ci-1,0)}else show(n)};
+$('nx').onclick=()=>go(1);$('pv').onclick=()=>go(-1);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+$('tb').onclick=translate;
+async function translate(){if(!S.key){$('st').textContent='Добавьте ключ API во вкладке «Настройки»';return}
+ const u=PG[pi],im=$('im');if(!PG.length)return;$('st').textContent='Распознаю текст…';
+ try{const o=await Tesseract.recognize(cache[u],'eng');
+ const ps=o.data.paragraphs.filter(p=>p.confidence>55&&p.text.trim().length>2);
+ if(!ps.length){$('st').textContent='Текст не найден';return}
+ $('st').textContent='Перевожу…';
+ const r=await J('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01'},
+ body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:2000,messages:[{role:'user',content:'Переведи реплики из комикса с английского на русский, коротко и естественно. Верни только JSON-массив строк в том же порядке и той же длины.\n'+JSON.stringify(ps.map(p=>p.text.replace(/\s+/g,' ').trim()))}]})});
+ const t=r.content[0].text,a=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
+ if(PG[pi]!==u)return;const W=im.naturalWidth;
+ ps.forEach((p,k)=>{if(!a[k])return;const b=p.bbox,w=b.x1-b.x0,h=b.y1-b.y0,d=document.createElement('div');d.className='tr';d.textContent=a[k];
+ d.style.cssText=`left:${b.x0/W*100}%;top:${b.y0/im.naturalHeight*100}%;width:${w/W*100}%;height:${h/im.naturalHeight*100}%;font-size:${Math.max(9,Math.sqrt(w*h/(a[k].length*1.5)))/W*100}cqw`;$('wrap').append(d)});
+ $('st').textContent=''}catch(e){$('st').textContent='Ошибка перевода: '+e.message}}
+$('sv').onclick=()=>{S.key=$('key').value.trim();S.auto=$('auto').checked;save();$('st').textContent='Сохранено'};
+(async()=>{Object.assign(S,await api.get());$('src').innerHTML=Object.entries(SRC).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');$('src').value=SRC[S.src]?S.src:'mangadex';$('key').value=S.key||'';$('auto').checked=!!S.auto;tab('s')})();
+</script></body></html>
